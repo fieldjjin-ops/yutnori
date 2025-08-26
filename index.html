@@ -1,0 +1,354 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>전통 윷놀이</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Nanum+Myeongjo&display=swap');
+
+        body {
+            font-family: 'Nanum Myeongjo', serif;
+            background-color: #f3e9dc;
+            color: #5a3a22;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            margin: 0;
+        }
+
+        #game-container {
+            display: flex;
+            gap: 20px;
+            align-items: flex-start;
+        }
+
+        #yut-board-container {
+            position: relative;
+            width: 600px;
+            height: 600px;
+            background-color: #d2b48c;
+            border: 10px solid #8b4513;
+            border-radius: 10px;
+        }
+
+        #yut-board {
+            width: 100%;
+            height: 100%;
+        }
+
+        .station {
+            position: absolute;
+            width: 50px;
+            height: 50px;
+            background-color: #fff;
+            border: 2px solid #8b4513;
+            border-radius: 50%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-size: 12px;
+            font-weight: bold;
+        }
+
+        .arrow {
+            position: absolute;
+            width: 0;
+            height: 0;
+            border-style: solid;
+        }
+
+        #game-info {
+            width: 300px;
+            padding: 20px;
+            background-color: #fff8e1;
+            border: 5px solid #8b4513;
+            border-radius: 10px;
+            text-align: center;
+        }
+
+        h1 {
+            color: #8b4513;
+        }
+
+        .team-info {
+            margin-bottom: 20px;
+        }
+
+        input[type="text"] {
+            width: 80%;
+            padding: 5px;
+            border: 2px solid #8b4513;
+            border-radius: 5px;
+            margin-bottom: 10px;
+            font-family: 'Nanum Myeongjo', serif;
+        }
+
+        #score-board {
+            font-size: 24px;
+            font-weight: bold;
+            margin-bottom: 20px;
+        }
+
+        #throw-result-display {
+            margin-bottom: 20px;
+        }
+
+        #yut-images {
+            display: flex;
+            justify-content: center;
+            gap: 10px;
+            height: 50px;
+            margin-bottom: 10px;
+        }
+
+        .yut-stick {
+            width: 20px;
+            height: 100%;
+            background-color: #deb887;
+            border: 2px solid #8b4513;
+            border-radius: 10px;
+        }
+
+        .yut-stick.back {
+            background-color: #5a3a22;
+        }
+
+        #result-text {
+            font-size: 20px;
+            font-weight: bold;
+        }
+
+        button {
+            background-color: #8b4513;
+            color: #fff;
+            padding: 10px 20px;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-family: 'Nanum Myeongjo', serif;
+            font-size: 16px;
+        }
+
+        button:hover {
+            background-color: #5a3a22;
+        }
+    </style>
+</head>
+<body>
+
+<div id="game-container">
+    <div id="yut-board-container">
+        <canvas id="yut-board"></canvas>
+    </div>
+    <div id="game-info">
+        <h1>전통 윷놀이</h1>
+        <div class="team-info">
+            <input type="text" id="team1-name" value="청팀">
+            <input type="text" id="team2-name" value="백팀">
+        </div>
+        <div id="score-board">청팀 0 : 0 백팀</div>
+        <button id="start-game">게임 시작</button>
+        <div id="turn-display" style="margin-top: 10px;"></div>
+        <div id="throw-result-display">
+            <div id="yut-images">
+                <div class="yut-stick"></div>
+                <div class="yut-stick"></div>
+                <div class="yut-stick"></div>
+                <div class="yut-stick"></div>
+            </div>
+            <div id="result-text"></div>
+        </div>
+        <button id="throw-yut" disabled>윷 던지기</button>
+    </div>
+</div>
+
+<script>
+    const canvas = document.getElementById('yut-board');
+    const ctx = canvas.getContext('2d');
+    const container = document.getElementById('yut-board-container');
+
+    canvas.width = container.offsetWidth;
+    canvas.height = container.offsetHeight;
+
+    const stations = [
+        // Main path
+        { x: 550, y: 550 }, { x: 450, y: 550 }, { x: 350, y: 550 }, { x: 250, y: 550 }, { x: 150, y: 550 },
+        { x: 50, y: 550 }, { x: 50, y: 450 }, { x: 50, y: 350 }, { x: 50, y: 250 }, { x: 50, y: 150 },
+        { x: 50, y: 50 }, { x: 150, y: 50 }, { x: 250, y: 50 }, { x: 350, y: 50 }, { x: 450, y: 50 },
+        { x: 550, y: 50 }, { x: 550, y: 150 }, { x: 550, y: 250 }, { x: 550, y: 350 }, { x: 550, y: 450 },
+        // Shortcuts
+        { x: 150, y: 450 }, { x: 250, y: 350 }, { x: 350, y: 250 }, { x: 450, y: 150 },
+        { x: 450, y: 450 }, { x: 350, y: 350 }, { x: 150, y: 150 }
+    ];
+    
+    const paths = {
+        // ... (Define paths for piece movement)
+    };
+
+    let team1Name = "청팀";
+    let team2Name = "백팀";
+    let team1Score = 0;
+    let team2Score = 0;
+    let currentPlayer = 1;
+    let team1Pieces = [{pos: -1, onBoard: false}, {pos: -1, onBoard: false}, {pos: -1, onBoard: false}, {pos: -1, onBoard: false}];
+    let team2Pieces = [{pos: -1, onBoard: false}, {pos: -1, onBoard: false}, {pos: -1, onBoard: false}, {pos: -1, onBoard: false}];
+
+    function drawBoard() {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        ctx.strokeStyle = '#8b4513';
+        ctx.lineWidth = 3;
+
+        // Draw main square
+        ctx.strokeRect(50, 50, 500, 500);
+
+        // Draw cross
+        ctx.beginPath();
+        ctx.moveTo(50, 50);
+        ctx.lineTo(550, 550);
+        ctx.moveTo(550, 50);
+        ctx.lineTo(50, 550);
+        ctx.stroke();
+
+        // Draw stations
+        stations.forEach((station, index) => {
+            ctx.beginPath();
+            ctx.arc(station.x, station.y, 25, 0, 2 * Math.PI);
+            ctx.fillStyle = '#fff';
+            ctx.fill();
+            ctx.stroke();
+            if (index === 5 || index === 10 || index === 15 || index === 25) {
+                ctx.beginPath();
+                ctx.arc(station.x, station.y, 35, 0, 2 * Math.PI);
+                ctx.stroke();
+            }
+        });
+
+        // Draw arrows
+        drawArrow(520, 550, 480, 550);
+        drawArrow(50, 520, 50, 480);
+        drawArrow(80, 50, 120, 50);
+        drawArrow(550, 80, 550, 120);
+
+        drawPieces();
+    }
+    
+    function drawArrow(fromx, fromy, tox, toy){
+        var headlen = 10;
+        var dx = tox - fromx;
+        var dy = toy - fromy;
+        var angle = Math.atan2(dy, dx);
+        ctx.beginPath();
+        ctx.moveTo(fromx, fromy);
+        ctx.lineTo(tox, toy);
+        ctx.lineTo(tox - headlen * Math.cos(angle - Math.PI / 6), toy - headlen * Math.sin(angle - Math.PI / 6));
+        ctx.moveTo(tox, toy);
+        ctx.lineTo(tox - headlen * Math.cos(angle + Math.PI / 6), toy - headlen * Math.sin(angle + Math.PI / 6));
+        ctx.stroke();
+    }
+
+    function drawPieces() {
+        team1Pieces.forEach(piece => {
+            if (piece.onBoard) {
+                const station = stations[piece.pos];
+                ctx.beginPath();
+                ctx.arc(station.x - 10, station.y - 10, 15, 0, 2 * Math.PI);
+                ctx.fillStyle = 'blue';
+                ctx.fill();
+            }
+        });
+        team2Pieces.forEach(piece => {
+            if (piece.onBoard) {
+                const station = stations[piece.pos];
+                ctx.beginPath();
+                ctx.arc(station.x + 10, station.y + 10, 15, 0, 2 * Math.PI);
+                ctx.fillStyle = 'white';
+                ctx.strokeStyle = 'black';
+                ctx.lineWidth = 1;
+                ctx.fill();
+                ctx.stroke();
+            }
+        });
+    }
+
+    function updateScoreBoard() {
+        document.getElementById('score-board').innerText = `${team1Name} ${team1Score} : ${team2Score} ${team2Name}`;
+    }
+    
+    function updateTurnDisplay() {
+        const turnText = currentPlayer === 1 ? `${team1Name}의 차례` : `${team2Name}의 차례`;
+        document.getElementById('turn-display').innerText = turnText;
+    }
+
+    document.getElementById('start-game').addEventListener('click', () => {
+        team1Name = document.getElementById('team1-name').value || "청팀";
+        team2Name = document.getElementById('team2-name').value || "백팀";
+        team1Score = 0;
+        team2Score = 0;
+        currentPlayer = 1;
+        team1Pieces = team1Pieces.map(() => ({pos: -1, onBoard: false}));
+        team2Pieces = team2Pieces.map(() => ({pos: -1, onBoard: false}));
+        updateScoreBoard();
+        updateTurnDisplay();
+        document.getElementById('throw-yut').disabled = false;
+        drawBoard();
+    });
+
+    document.getElementById('throw-yut').addEventListener('click', () => {
+        const results = ['도', '개', '걸', '윷', '모', '빽도'];
+        const probabilities = [0.2, 0.3, 0.3, 0.1, 0.05, 0.05];
+        let random = Math.random();
+        let result = '';
+        let cumulative = 0;
+        for (let i = 0; i < results.length; i++) {
+            cumulative += probabilities[i];
+            if (random < cumulative) {
+                result = results[i];
+                break;
+            }
+        }
+        
+        animateYutThrow(result);
+        
+        setTimeout(() => {
+            document.getElementById('result-text').innerText = result;
+            // Implement piece movement logic here based on the result
+            
+            if (result !== '윷' && result !== '모') {
+                 currentPlayer = currentPlayer === 1 ? 2 : 1;
+                 updateTurnDisplay();
+            } else {
+                 alert('한 번 더!');
+            }
+        }, 1000);
+    });
+    
+    function animateYutThrow(result) {
+        const yutSticks = document.querySelectorAll('.yut-stick');
+        const interval = setInterval(() => {
+            yutSticks.forEach(stick => {
+                stick.classList.toggle('back', Math.random() > 0.5);
+            });
+        }, 100);
+
+        setTimeout(() => {
+            clearInterval(interval);
+            const backCount = {'도': 1, '개': 2, '걸': 3, '윷': 4, '모': 0, '빽도': 1}[result];
+            yutSticks.forEach((stick, index) => {
+                 stick.classList.toggle('back', index < 4 - backCount);
+            });
+             if(result === '빽도') {
+                 yutSticks[0].style.backgroundColor = 'red';
+             } else {
+                 yutSticks[0].style.backgroundColor = '#deb887';
+             }
+        }, 1000);
+    }
+
+    drawBoard();
+    updateScoreBoard();
+</script>
+
+</body>
+</html>
